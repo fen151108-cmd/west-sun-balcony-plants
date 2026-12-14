@@ -971,6 +971,7 @@
 .bp-ap{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#5b5f55;font-weight:700}
 .g-tool .bp-row{grid-template-columns:repeat(3,1fr)}@media(max-width:880px){.g-tool .bp-row{grid-template-columns:repeat(3,1fr)}}
 .g-plant .bp-row{grid-template-columns:repeat(6,1fr)}@media(max-width:880px){.g-plant .bp-row{grid-template-columns:repeat(4,1fr)}}.bp-tray{grid-template-columns:2.6fr 1.2fr .5fr}
+.bp-card.hint{border-color:#e2683c;box-shadow:0 0 0 3px rgba(226,104,60,.3);animation:bpPulse 1s infinite}
 </style>
 </head>
 <body>
@@ -1463,7 +1464,7 @@ function stars(f){return '★'.repeat(f)+'☆'.repeat(3-f);}
 function addGroup(title,list,cls){const g=document.createElement('div');g.className='bp-group '+cls;g.innerHTML=`<b>${title}</b>`;const row=document.createElement('div');row.className='bp-row';
  list.forEach(it=>{const b=document.createElement('button');b.className='bp-card';b.type='button';b.dataset.id=it.id;b.innerHTML=`<img src="${it.img}" alt=""><span>${it.name}</span>`;b.onclick=()=>pick(it.id);row.appendChild(b);});g.appendChild(row);tray.appendChild(g);}
 addGroup('種下植物（從小苗開始）',PLANTS,'g-plant');addGroup('照顧工具',TOOLS,'g-tool');addGroup('生活角落',DECO,'g-deco');
-function pick(id){moving=null;tool=tool===id?null:id;tray.querySelectorAll('.bp-card').forEach(c=>c.classList.toggle('on',c.dataset.id===tool));
+function pick(id){moving=null;tray.querySelectorAll('.hint').forEach(c=>c.classList.remove('hint'));tool=tool===id?null:id;tray.querySelectorAll('.bp-card').forEach(c=>c.classList.toggle('on',c.dataset.id===tool));
  const t=TOOLS.find(x=>x.id===tool);cursor.src=t?t.img:'';cursor.style.display=t?'block':'none';root.classList.toggle('tooling',!!t);
  if(!tool) return say('先選一株植物種下，或點陽台上的植物看它的狀況。');
  if(t){const m={can:'拿起水壺了，點一盆植物澆水。',fert:'拿起肥料（緩效）：補足土裡養分，幾天內都夠用。',tonic:'拿起營養劑（速效）：馬上補元氣、長得更快，一天用一次就好。',spray:'拿起噴霧瓶，點長蟲的植物噴洗。',cut:'拿起剪刀：生病的剪掉病葉，枯萎的整株清掉。',move:'移盆：先點要搬的植物，再點新的位置。'};return say(m[tool]);}
@@ -1492,7 +1493,7 @@ function inspect(i,o){if(o.it.deco) return say(o.it.tip);
  if(o.dead) return say(`<b>${o.it.name}</b>枯萎了。原因：${o.cause}。用剪刀把它清掉，重新種一株。`,'warn');
  const [lo,hi]=NEED[o.it.water],f=fitOf(o.it,SLOTS[i].z);
  let t=`<b>${o.it.name}</b>・${STAGE[o.stage]}・健康 ${Math.round(o.hp)}%・水分 ${o.m<lo?'偏乾':o.m>hi?'偏濕':'剛好'}・光線 ${stars(f)}`;
- if(o.issue){const s=ISSUE[o.issue];t+=`<br>⚠️ <b>${s.t}</b>：${s.why} <b>怎麼救：</b>${s.fix}`;say(t,'warn');} else say(t+'<br>狀態很好，繼續照顧。','good');}
+ if(o.issue){const s=ISSUE[o.issue];t+=`<br>⚠️ <b>${s.t}</b>：${s.why} <b>怎麼救：</b>${s.fix}（已幫你標出要用的工具）`;say(t,'warn');tray.querySelectorAll('.bp-card').forEach(c=>c.classList.toggle('hint',c.dataset.id===s.tool||(o.issue==='hungry'&&c.dataset.id==='tonic')));} else say(t+'<br>狀態很好，繼續照顧。','good');}
 function useTool(i,o){const s=SLOTS[i];
  if(o.dead){ if(tool==='cut'){delete state[i];render(i);return say('清掉了。想想剛才哪裡出問題，重新種一株吧。');} return say(`<b>${o.it.name}</b>已經枯萎，救不回來了。用剪刀清掉重新種。`,'warn');}
  const [lo,hi]=NEED[o.it.water];
