@@ -1092,6 +1092,20 @@
 #bp-game .bp-card img{height:44px}#bp-game .bp-card{min-width:66px;padding:5px 3px;font-size:12px}
 .bp-scroll .bp-board{width:min(580px,calc((100svh - 420px) * 1.778))!important;min-width:min(580px,calc((100svh - 420px) * 1.778))!important}}
 @media(max-width:880px){#bp-game .bp-tray{touch-action:pan-y!important;scroll-snap-type:none!important}#bp-game .bp-card{touch-action:pan-y!important}}
+
+.bp-fs-bar,.bp-fs-enter{display:none}
+@media(max-width:880px){
+ .bp-fs-enter{display:block;width:100%;margin:6px 0 10px;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:999px;padding:13px;background:var(--green);color:#fffdf7}
+ html.bp-lock,html.bp-lock body{overflow:hidden!important;height:100%}
+ #bp-game.bp-full{position:fixed!important;inset:0;z-index:9500;margin:0!important;border-radius:0!important;padding:0 10px calc(6px + env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column;overflow:hidden!important;background:#fffdf7;max-width:none!important;width:100vw!important;height:100svh;height:100dvh}
+ #bp-game.bp-full .bp-fs-bar{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 4px 6px;flex:0 0 auto}
+ #bp-game.bp-full .bp-fs-bar b{color:var(--green);font-size:15px}
+ #bp-game.bp-full .bp-fs-exit{font:inherit;font-size:14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:999px;padding:6px 14px}
+ #bp-game.bp-full .bp-top,#bp-game.bp-full .bp-fs-enter,#bp-game.bp-full .bp-guide{display:none!important}
+ #bp-game.bp-full .bp-stage{position:static!important;margin:0!important;padding:0!important;box-shadow:none;border:0;flex:0 0 auto;top:auto}
+ #bp-game.bp-full .bp-tray{position:static!important;margin-top:auto!important;flex:0 0 auto;box-shadow:0 -6px 16px rgba(40,40,30,.10)}
+ #bp-game.bp-full .bp-scroll .bp-board{width:min(580px,calc((100dvh - 330px) * 1.778))!important;min-width:min(580px,calc((100dvh - 330px) * 1.778))!important}
+}
 </style>
 </head>
 <body>
@@ -1729,7 +1743,7 @@ function stop(){if(timer){clearInterval(timer);timer=null;}root.querySelector('.
 root.querySelector('.bp-play').onclick=function(){setTimeout(()=>gstep(1),0);if(over) return;if(timer){stop();}else{if(!Object.values(state).some(o=>!o.it.deco)) return say('先種下至少一株植物。','warn');timer=setInterval(tick,speed);this.textContent='⏸ 暫停時間';root.classList.remove('resulting');}};
 root.querySelector('.bp-reset').onclick=()=>{stop();over=false;state={};stats={bloom:0,saved:0,dead:0};SLOTS.forEach((s,i)=>s&&dropSlot(i));SLOTS.length=0;hour=7;day=1;board.classList.remove('westsun','night');clock.textContent=`第 1 / ${GOAL_DAYS} 天　07:00 🌤 早上`;root.querySelector('.bp-result').hidden=true;root.classList.remove('resulting');say('陽台清空了，重新開始。目標：7 天內讓 3 盆開花。');};
 root.querySelector('.bp-done').onclick=()=>{stop();showResult(false);};
-function showResult(end){const r=root.querySelector('.bp-result');const list=Object.entries(state).filter(([i,o])=>!o.it.deco);
+function showResult(end){if(root.classList.contains('bp-full')) exitFull();const r=root.querySelector('.bp-result');const list=Object.entries(state).filter(([i,o])=>!o.it.deco);
  if(!list.length){say('先種幾盆植物再看結果。','warn');return;}
  if(end) over=true;
  const win=stats.bloom>=GOAL_BLOOM;
@@ -1804,6 +1818,14 @@ window.ZJP_GUIDE={open:gopen,close:gclose};
 const hb=root.querySelector('.bp-help');if(hb) hb.onclick=gopen;
 let seen=false;try{seen=localStorage.getItem(GKEY)==='1';}catch(e){}
 if(!seen&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();let s2=false;try{s2=localStorage.getItem(GKEY)==='1';}catch(e){}if(!s2) gopen();}},{threshold:.35});io.observe(board);}
+// ---- mobile play mode: full screen so scrolling never hides the cards
+const isPhone=()=>matchMedia('(max-width:880px)').matches;
+const fsBar=document.createElement('div');fsBar.className='bp-fs-bar';fsBar.innerHTML='<b>🌿 陽台佈置小遊戲</b><button type="button" class="bp-fs-exit">✕ 離開</button>';root.prepend(fsBar);
+function enterFull(){if(!isPhone()||root.classList.contains('bp-full')) return;root.classList.add('bp-full');document.documentElement.classList.add('bp-lock');}
+function exitFull(){root.classList.remove('bp-full');document.documentElement.classList.remove('bp-lock');root.scrollIntoView({block:'start'});}
+fsBar.querySelector('.bp-fs-exit').addEventListener('click',exitFull);
+const fsBtn=document.createElement('button');fsBtn.type='button';fsBtn.className='bp-fs-enter';fsBtn.textContent='▶ 開始玩（全螢幕）';root.querySelector('.bp-top').after(fsBtn);fsBtn.addEventListener('click',enterFull);
+tray.addEventListener('pointerdown',()=>{if(isPhone()) enterFull();},true);board.addEventListener('pointerdown',()=>{if(isPhone()) enterFull();},true);
 say('目標：7 天內讓 3 盆開花。先選一株植物，點陽台上任何你想放的位置。');
 })();
 </script>
