@@ -1686,7 +1686,7 @@ function tick(){hour++;let newDay=false;if(hour>19){hour=7;day++;newDay=true;}
   if(o.stage<3&&o.gp>=17){o.gp=0;o.stage++;if(o.stage===3){o.bloomed=true;o.justBloom=true;stats.bloom++;events.push(`🌸 ${o.it.name}${o.it.bloom}！`);}else events.push(`${o.it.name}長到「${STAGE[o.stage]}」了`);}
   if(o.hp<=0){o.dead=true;o.cause=ISSUE[o.issue].t+'沒有及時處理';stats.dead++;events.push(`🥀 ${o.it.name}枯萎了`);}
   render(i);});
- if(events.length) say(events.join('；')+(events.some(e=>e.includes('了')&&!e.includes('🌸')&&!e.includes('長到'))?'　（點有「!」的植物看怎麼救）':''),events.some(e=>e.includes('🌸'))?'good':events.some(e=>e.includes('長到'))?'':'warn');
+ if(events.length) say(events.join('；')+(events.some(e=>e.includes('了')&&!e.includes('🌸')&&!e.includes('長到'))?'　（點植物頭上的小圖示就能救）':''),events.some(e=>e.includes('🌸'))?'good':events.some(e=>e.includes('長到'))?'':'warn');
  if(day>GOAL_DAYS){stop();showResult(true);return;}
  if(autoPause&&events.some(e=>!e.includes('🌸')&&!e.includes('長到'))){stop();msg.innerHTML+='<br>⏸ 時間先停下來了，救完再按「讓時間走」。';} }
 root.querySelectorAll('.bp-speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.ms;root.querySelectorAll('.bp-speed button').forEach(x=>x.classList.toggle('on',x===b));if(timer){clearInterval(timer);timer=setInterval(tick,speed);}});
