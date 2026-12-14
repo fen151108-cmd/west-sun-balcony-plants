@@ -994,6 +994,14 @@
 .bp-bar-act button{padding:9px 14px;font-size:14px}
 .bp-alert{width:30px;height:30px;font-size:17px;background:#fffdf7;border:2px solid #e2683c;box-shadow:0 2px 0 #e2683c}
 .bp-slot .bp-alert{pointer-events:auto!important;cursor:pointer;z-index:2}
+.bp-slot.flip img{transform:scaleX(-1)}.bp-slot.flip img.st0{transform:scaleX(-1) scale(.8)}.bp-slot.flip img.st1{transform:scaleX(-1) scale(.88)}
+
+.bp-result-cta .bp-card-btn{font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 20px;background:#ead9b9;color:var(--green);cursor:pointer}
+.bp-modal{position:fixed;inset:0;z-index:10000;background:rgba(32,40,34,.72);display:flex;align-items:center;justify-content:center;padding:16px}.bp-modal[hidden]{display:none}
+.bp-modal-in{background:#fffdf7;border-radius:22px;padding:16px;max-width:960px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+.bp-modal-in img{width:100%;height:auto;border-radius:10px;display:block}
+.bp-modal-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.bp-modal-act a,.bp-modal-act button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 20px;background:var(--green);color:#fffdf7;text-decoration:none;cursor:pointer}
+.bp-modal-act .cl{background:#edf2e7;color:var(--green)}.bp-modal-in p{font-size:13px;color:var(--muted);margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -1511,11 +1519,12 @@ function relocate(i,x,y,z){const s=SLOTS[i],o=state[i];s.x=x;s.y=y;s.z=z;const d
  if(o.it.deco) return say(`<b>${o.it.name}</b>搬到${ZONE[z]}。`);
  const f=fitOf(o.it,z);if(o.issue&&(o.issue==='burn'||o.issue==='dark')&&f>=2){o.issue=null;stats.saved++;}render(i);
  say(`<b>${o.it.name}</b> 搬到${ZONE[z]}，適配 ${stars(f)}。${f===3?'這裡剛好！':f===2?'還可以。':'這裡還是不太對，再想想它喜歡多少光。'}`,f===3?'good':f===2?'':'warn');}
-window.ZJP_SLOTS_DEBUG=()=>SLOTS.map(s=>s&&[Math.round(s.x),Math.round(s.y),s.z]);const bar=document.createElement('div');bar.className='bp-bar-act';bar.hidden=true;bar.innerHTML='<span class="bp-sel-name"></span><button type="button" data-a="move">✋ 移動</button><button type="button" data-a="del">🗑 刪除</button><button type="button" data-a="x">✕ 取消</button>';root.querySelector('.bp-status').after(bar);let barFor=-1;
+window.ZJP_TEST={issue:(i,k,hp)=>{const o=state[i];o.issue=k;if(hp!=null)o.hp=hp;if(k==='rot'){o.m=40;}render(i);}};window.ZJP_SLOTS_DEBUG=()=>SLOTS.map(s=>s&&[Math.round(s.x),Math.round(s.y),s.z]);const bar=document.createElement('div');bar.className='bp-bar-act';bar.hidden=true;bar.innerHTML='<span class="bp-sel-name"></span><button type="button" data-a="flip">🔄 翻轉</button><button type="button" data-a="move">✋ 移動</button><button type="button" data-a="del">🗑 刪除</button><button type="button" data-a="x">✕ 取消</button>';root.querySelector('.bp-status').after(bar);let barFor=-1;
 function showBar(i){const s=SLOTS[i];if(!s||!state[i]) return;barFor=i;bar.hidden=false;bar.querySelector('.bp-sel-name').textContent='已選：'+state[i].it.name;SLOTS.forEach((t,j)=>t&&t.el.classList.toggle('sel',j===i));}
 function hideBar(){bar.hidden=true;barFor=-1;SLOTS.forEach(t=>t&&t.el.classList.remove('sel'));}
 bar.addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('button');if(!a) return;const i=barFor;
  if(a.dataset.a==='x'){hideBar();return;}
+ if(a.dataset.a==='flip'){if(i<0||!state[i]) return;state[i].flip=!state[i].flip;SLOTS[i].el.classList.toggle('flip',state[i].flip);return say(`<b>${state[i].it.name}</b>翻轉了方向。`);}
  if(a.dataset.a==='del'){if(i<0||!state[i]){hideBar();return;}const nm=state[i].it.name;hideBar();dropSlot(i);return say(`已刪除<b>${nm}</b>。`);}
  if(a.dataset.a==='move'){if(i<0||!state[i]){hideBar();return;}hideBar();if(tool!=='move') pick('move');moving=i;SLOTS[i].el.classList.add('moving');return say(`點陽台上的新位置，把<b>${state[i].it.name}</b>搬過去（也可以直接按住拖曳）。`);}});
 function dropSlot(i){if(barFor===i) hideBar();const s=SLOTS[i];if(s&&s.el) s.el.remove();SLOTS[i]=null;delete state[i];}
@@ -1625,8 +1634,41 @@ function showResult(end){const r=root.querySelector('.bp-result');const list=Obj
   return `<li><img src="${_src(`s${o.it.idx}_${o.dead?5:o.stage}.png`)}" alt=""><div><b>${o.it.name}</b><span>${stars(f)}・${st}・${adv}</span></div></li>`;}).join('');
  const head=end?(win?`🌸 挑戰成功！7 天開了 ${stats.bloom} 盆花`:`7 天到了：開了 ${stats.bloom} / ${GOAL_BLOOM} 盆`):`目前進度：開了 ${stats.bloom} / ${GOAL_BLOOM} 盆`;
  const line=win?'這是一個懂西曬的陽台，植物很開心。':stats.dead?'有植物枯萎了，多半是光線放錯或水分沒抓好，看看下面的原因再試一次。':'方向對了，把位置調好、勤看「!」，就會開更多花。';
- r.innerHTML=`<h3>${head}</h3><p>${line}</p><div class="bp-stats"><span>🌸 開花 ${stats.bloom}</span><span>🩹 救回 ${stats.saved}</span><span>🥀 枯萎 ${stats.dead}</span></div><ul>${rows}</ul><div class="bp-result-cta">${end?'<button type="button" class="bp-again">再玩一次</button>':''}<a href="#match">用植物配對再找找</a><a href="#consult" class="ghost">請植覺配幫我看陽台</a></div>`;
- r.hidden=false;const ag=r.querySelector('.bp-again');if(ag) ag.onclick=()=>root.querySelector('.bp-reset').click();r.scrollIntoView({behavior:'smooth',block:'nearest'});}
+ r.innerHTML=`<h3>${head}</h3><p>${line}</p><div class="bp-stats"><span>🌸 開花 ${stats.bloom}</span><span>🩹 救回 ${stats.saved}</span><span>🥀 枯萎 ${stats.dead}</span></div><ul>${rows}</ul><div class="bp-result-cta"><button type="button" class="bp-card-btn">📮 做成明信片</button>${end?'<button type="button" class="bp-again">再玩一次</button>':''}<a href="#match">用植物配對再找找</a><a href="#consult" class="ghost">請植覺配幫我看陽台</a></div>`;
+ r.hidden=false;r.querySelector('.bp-card-btn').onclick=()=>makePostcard();const ag=r.querySelector('.bp-again');if(ag) ag.onclick=()=>root.querySelector('.bp-reset').click();r.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function loadImg(src){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+async function makePostcard(){const W=1800,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle='#f6efe2';c.fillRect(0,0,W,H);c.strokeStyle='#d9ccb4';c.lineWidth=3;c.setLineDash([14,10]);c.strokeRect(28,28,W-56,H-56);c.setLineDash([]);
+ const BX=70,BY=90,BW=1180,BH=Math.round(1180*9/16);
+ c.save();c.shadowColor='rgba(40,40,30,.22)';c.shadowBlur=24;c.shadowOffsetY=8;c.fillStyle='#fffdf7';c.fillRect(BX-18,BY-18,BW+36,BH+36);c.restore();
+ const bgEl=board.querySelector('.bp-bg');const bg=await loadImg(bgEl.currentSrc||bgEl.src);c.save();c.beginPath();c.rect(BX,BY,BW,BH);c.clip();if(bg) c.drawImage(bg,BX,BY,BW,BH);
+ const br=board.getBoundingClientRect(),k=BW/br.width;
+ const items=SLOTS.map((s,i)=>s&&state[i]?{s,i}:null).filter(Boolean).sort((a,b)=>(a.s.wall?0:a.s.y)-(b.s.wall?0:b.s.y));
+ for(const {s,i} of items){const el=s.el.querySelector('img');if(!el) continue;const im=await loadImg(el.currentSrc||el.src);if(!im) continue;const r=el.getBoundingClientRect();
+  const sc=Math.min(r.width/im.naturalWidth,r.height/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+  const x=BX+(r.left-br.left+(r.width-dw)/2)*k,y=BY+(r.top-br.top+(s.wall?0:r.height-dh))*k;
+  c.save();if(state[i].flip){c.translate(x+dw*k,y);c.scale(-1,1);c.drawImage(im,0,0,dw*k,dh*k);}else c.drawImage(im,x,y,dw*k,dh*k);c.restore();}
+ c.restore();
+ const RX=1320;c.fillStyle='#203f31';c.font='700 64px "Noto Serif TC","PingFang TC",serif';c.fillText('我的陽台',RX,190);
+ c.font='500 30px "PingFang TC","Noto Sans TC",sans-serif';c.fillStyle='#a87855';c.fillText('西曬陽台・第 '+Math.min(day,GOAL_DAYS)+' 天',RX,245);
+ const plants=Object.values(state).filter(o=>!o.it.deco),names=[...new Set(plants.map(o=>o.it.name))];
+ c.fillStyle='#4c5147';c.font='400 30px "PingFang TC","Noto Sans TC",sans-serif';
+ const lines=[`🌸 開花 ${stats.bloom} 盆`,`🌿 種了 ${plants.length} 盆植物`,`🩹 救回 ${stats.saved} 次`];lines.forEach((t,j)=>c.fillText(t,RX,330+j*56));
+ c.font='400 26px "PingFang TC","Noto Sans TC",sans-serif';c.fillStyle='#5b5f55';let line='',yy=530;
+ for(const w of names.join('、')){if(c.measureText(line+w).width>400){c.fillText(line,RX,yy);line='';yy+=40;}line+=w;}if(line) c.fillText(line,RX,yy);
+ c.strokeStyle='#cdbfa6';c.lineWidth=2;for(let j=0;j<3;j++){c.beginPath();c.moveTo(RX,690+j*64);c.lineTo(W-90,690+j*64);c.stroke();}
+ c.fillStyle='#8a8c80';c.font='400 24px "PingFang TC",sans-serif';c.fillText('寫給：',RX,680);
+ c.save();c.translate(W-200,120);c.strokeStyle='#a87855';c.lineWidth=3;c.setLineDash([6,5]);c.strokeRect(0,0,120,150);c.setLineDash([]);const st=await loadImg(_src(G+'s0_3.png'));
+ if(window.ZJP_IMG&&window.ZJP_IMG['s0_3.png']){const s2=await loadImg(window.ZJP_IMG['s0_3.png']);if(s2) c.drawImage(s2,10,10,100,120);}else if(st) c.drawImage(st,10,10,100,120);c.restore();
+ const q='植物讓家，變得不一樣。';c.fillStyle='#203f31';c.font='italic 500 36px "Noto Serif TC","PingFang TC",serif';c.fillText(q,BX,BY+BH+95);c.font='400 26px "PingFang TC",sans-serif';c.fillStyle='#77786d';c.fillText(`今天的陽台，有 ${plants.length} 盆植物在慢慢長大${stats.bloom?`，開了 ${stats.bloom} 盆花`:''}。`,BX,BY+BH+145);
+ c.font='700 34px "Noto Serif TC","PingFang TC",serif';c.fillText('植覺配',W-230,H-80);c.font='400 22px sans-serif';c.fillStyle='#839677';c.fillText(new Date().toLocaleDateString('zh-TW'),W-232,H-120);
+ const url=cv.toDataURL('image/png');showCard(url,cv);}
+function showCard(url,cv){let m=document.querySelector('.bp-modal');if(!m){m=document.createElement('div');m.className='bp-modal';document.body.appendChild(m);}
+ m.innerHTML=`<div class="bp-modal-in"><img src="${url}" alt="我的陽台明信片"><div class="bp-modal-act"><a class="dl" download="我的陽台明信片.png" href="${url}">⬇️ 下載圖片</a><button type="button" class="sh">📤 分享</button><button type="button" class="cl">關閉</button></div><p>手機也可以長按圖片儲存。</p></div>`;m.hidden=false;
+ m.querySelector('.cl').onclick=()=>m.hidden=true;m.onclick=e=>{if(e.target===m) m.hidden=true;};
+ const sh=m.querySelector('.sh');sh.onclick=()=>cv.toBlob(async b=>{const f=new File([b],'我的陽台明信片.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'我的陽台明信片',text:'這是我佈置的陽台 🌿'});}catch(e){}} else {m.querySelector('p').textContent='這個瀏覽器不支援直接分享，請用「下載圖片」或長按圖片儲存。';}});}
 say('目標：7 天內讓 3 盆開花。先選一株植物，點陽台上任何你想放的位置。');
 })();
 </script>
