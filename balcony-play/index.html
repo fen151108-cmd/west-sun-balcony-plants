@@ -986,9 +986,12 @@
 @media(max-width:880px){.bp-tray{grid-template-columns:1fr!important}.g-plant .bp-row{grid-template-columns:repeat(4,1fr)!important}.g-tool .bp-row{grid-template-columns:repeat(4,1fr)!important}.g-deco .bp-row{grid-template-columns:repeat(4,1fr)!important}.bp-actions{gap:8px}}
 .bp-slot{touch-action:none}.bp-slot.dragging{opacity:.85;z-index:300!important;transition:none}.bp-slot.dragging img{transform:scale(1.08)}
 .bp-slot.sel img{filter:drop-shadow(0 0 6px rgba(49,91,69,.9)) drop-shadow(0 6px 4px rgba(40,40,30,.18))}
-.bp-bar-act{position:absolute;transform:translate(-50%,6px);z-index:400;display:flex;gap:4px;background:#fffdf7;border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 8px 20px rgba(40,40,30,.2)}
+.bp-bar-act{position:relative;margin:-6px 0 14px;flex-wrap:wrap;align-items:center;width:fit-content;display:flex;gap:4px;background:#fffdf7;border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 8px 20px rgba(40,40,30,.2)}
 .bp-bar-act button{font:inherit;font-size:13px;font-weight:800;border:0;border-radius:999px;padding:7px 11px;background:#edf2e7;color:var(--green);cursor:pointer;white-space:nowrap}
 .bp-bar-act button[data-a=del]{background:#f7e2d2;color:#a2481f}.bp-bar-act button[data-a=x]{background:none;color:var(--muted)}
+
+.bp-bar-act[hidden]{display:none!important}.bp-sel-name{font-weight:800;color:var(--green);font-size:14px;padding:0 8px}
+.bp-bar-act button{padding:9px 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1492,7 +1495,7 @@ function zoneAt(x,y,wall){ if(wall){ if(y<16||y>58||x<24||x>78) return null; ret
 function addSlot(x,y,z,wall){const i=SLOTS.length;const d=document.createElement('button');d.type='button';d.className='bp-slot has z-'+z+(wall?' wall':'');d.style.left=x+'%';d.style.top=y+'%';
  const sc=wall?1:0.8+(y-60)/40*0.5;d.style.setProperty('--s',sc);d.style.zIndex=wall?5:Math.round(y);d.setAttribute('aria-label',ZONE[z]);d.onclick=e=>{e.stopPropagation();if(d._dragged){d._dragged=false;return;}tap(i);};enableDrag(d,i);board.appendChild(d);SLOTS.push({x,y,z,wall,el:d});return i;}
 function enableDrag(d,i){let sx,sy,on=false;
- d.addEventListener('pointerdown',e=>{if(over||!state[i]||(tool&&tool!=='move')) return;e.preventDefault();sx=e.clientX;sy=e.clientY;on=true;d._dragged=false;d.setPointerCapture(e.pointerId);});
+ d.addEventListener('pointerdown',e=>{if(over||!state[i]) return;e.preventDefault();sx=e.clientX;sy=e.clientY;on=true;d._dragged=false;d.setPointerCapture(e.pointerId);});
  d.addEventListener('pointermove',e=>{if(!on) return;if(!d._dragged&&Math.hypot(e.clientX-sx,e.clientY-sy)<8) return;d._dragged=true;d.classList.add('dragging');hideBar();
   const r=board.getBoundingClientRect();d.style.left=((e.clientX-r.left)/r.width*100)+'%';d.style.top=((e.clientY-r.top)/r.height*100+(SLOTS[i].wall?0:4))+'%';});
  d.addEventListener('pointerup',e=>{if(!on) return;on=false;d.classList.remove('dragging');if(!d._dragged) return;window._zjpDragEnd=Date.now();
@@ -1506,13 +1509,13 @@ function relocate(i,x,y,z){const s=SLOTS[i],o=state[i];s.x=x;s.y=y;s.z=z;const d
  if(o.it.deco) return say(`<b>${o.it.name}</b>搬到${ZONE[z]}。`);
  const f=fitOf(o.it,z);if(o.issue&&(o.issue==='burn'||o.issue==='dark')&&f>=2){o.issue=null;stats.saved++;}render(i);
  say(`<b>${o.it.name}</b> 搬到${ZONE[z]}，適配 ${stars(f)}。${f===3?'這裡剛好！':f===2?'還可以。':'這裡還是不太對，再想想它喜歡多少光。'}`,f===3?'good':f===2?'':'warn');}
-window.ZJP_SLOTS_DEBUG=()=>SLOTS.map(s=>s&&[Math.round(s.x),Math.round(s.y),s.z]);const bar=document.createElement('div');bar.className='bp-bar-act';bar.hidden=true;bar.innerHTML='<button type="button" data-a="move">✋ 移動</button><button type="button" data-a="del">🗑 刪除</button><button type="button" data-a="x">✕</button>';board.appendChild(bar);let barFor=-1;
-function showBar(i){const s=SLOTS[i];barFor=i;bar.hidden=false;bar.style.left=s.x+'%';bar.style.top=Math.min(92,s.y+(s.wall?28:3))+'%';SLOTS.forEach((t,j)=>t&&t.el.classList.toggle('sel',j===i));}
+window.ZJP_SLOTS_DEBUG=()=>SLOTS.map(s=>s&&[Math.round(s.x),Math.round(s.y),s.z]);const bar=document.createElement('div');bar.className='bp-bar-act';bar.hidden=true;bar.innerHTML='<span class="bp-sel-name"></span><button type="button" data-a="move">✋ 移動</button><button type="button" data-a="del">🗑 刪除</button><button type="button" data-a="x">✕ 取消</button>';root.querySelector('.bp-status').after(bar);let barFor=-1;
+function showBar(i){const s=SLOTS[i];if(!s||!state[i]) return;barFor=i;bar.hidden=false;bar.querySelector('.bp-sel-name').textContent='已選：'+state[i].it.name;SLOTS.forEach((t,j)=>t&&t.el.classList.toggle('sel',j===i));}
 function hideBar(){bar.hidden=true;barFor=-1;SLOTS.forEach(t=>t&&t.el.classList.remove('sel'));}
 bar.addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('button');if(!a) return;const i=barFor;
  if(a.dataset.a==='x'){hideBar();return;}
  if(a.dataset.a==='del'){if(i<0||!state[i]){hideBar();return;}const nm=state[i].it.name;hideBar();dropSlot(i);return say(`已刪除<b>${nm}</b>。`);}
- if(a.dataset.a==='move'){hideBar();pick('move');moving=i;SLOTS[i].el.classList.add('moving');return say(`點陽台上的新位置，把<b>${state[i].it.name}</b>搬過去（也可以直接按住拖曳）。`);}});
+ if(a.dataset.a==='move'){if(i<0||!state[i]){hideBar();return;}hideBar();if(tool!=='move') pick('move');moving=i;SLOTS[i].el.classList.add('moving');return say(`點陽台上的新位置，把<b>${state[i].it.name}</b>搬過去（也可以直接按住拖曳）。`);}});
 function dropSlot(i){if(barFor===i) hideBar();const s=SLOTS[i];if(s&&s.el) s.el.remove();SLOTS[i]=null;delete state[i];}
 function crowded(x,y,skip){return SLOTS.some((s,i)=>s&&i!==skip&&Math.abs(s.x-x)<5.5&&Math.abs(s.y-y)<(s.wall?10:7));}
 board.addEventListener('click',e=>{if(over) return;if(Date.now()-(window._zjpDragEnd||0)<400) return;if(e.target.closest('.bp-slot')||e.target.closest('.bp-bar-act')) return;if(!tool&&barFor>=0){hideBar();return;}
