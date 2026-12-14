@@ -1083,6 +1083,7 @@
 @media(max-width:880px){.bp-scroll .bp-board{width:min(580px,calc((100svh - 360px) * 1.778))!important;min-width:min(580px,calc((100svh - 360px) * 1.778))!important}}
 .bp-guide{position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:10px 0;pointer-events:auto;box-shadow:0 8px 20px rgba(20,30,24,.18)}
 .bp-guide{z-index:1!important}
+.bp-board,.bp-board *{cursor:pointer;-webkit-tap-highlight-color:transparent}.bp-board{touch-action:pan-x pan-y}
 </style>
 </head>
 <body>
@@ -1610,7 +1611,11 @@ bar.addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('b
  if(a.dataset.a==='move'){if(i<0||!state[i]){hideBar();return;}hideBar();if(tool!=='move') pick('move');moving=i;SLOTS[i].el.classList.add('moving');return say(`點陽台上的新位置，把<b>${state[i].it.name}</b>搬過去（也可以直接按住拖曳）。`);}});
 function dropSlot(i){if(barFor===i) hideBar();const s=SLOTS[i];if(s&&s.el) s.el.remove();SLOTS[i]=null;delete state[i];}
 function crowded(x,y,skip){return SLOTS.some((s,i)=>s&&i!==skip&&Math.abs(s.x-x)<5.5&&Math.abs(s.y-y)<(s.wall?10:7));}
-board.addEventListener('click',e=>{if(over) return;if(Date.now()-(window._zjpDragEnd||0)<400) return;if(e.target.closest('.bp-slot')||e.target.closest('.bp-bar-act')) return;if(!tool&&barFor>=0){hideBar();return;}
+let _bpd=null,_bLast=0;
+board.addEventListener('pointerdown',e=>{_bpd={x:e.clientX,y:e.clientY,t:Date.now()};},true);
+board.addEventListener('pointerup',e=>{const d=_bpd;_bpd=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>800) return;if(e.target.closest('.bp-slot')||e.target.closest('.bp-bar-act')||e.target.closest('.bp-arrow')) return;_bLast=Date.now();boardTap(e);});
+board.addEventListener('click',e=>{if(Date.now()-_bLast<700) return;boardTap(e);});
+function boardTap(e){if(over) return;if(Date.now()-(window._zjpDragEnd||0)<400) return;if(e.target.closest('.bp-slot')||e.target.closest('.bp-bar-act')) return;if(!tool&&barFor>=0){hideBar();return;}
  const r=board.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
  if(tool==='move'&&moving!=null){const o=state[moving];const z=zoneAt(x,y,!!o.it.wall);
    if(!z) return say(o.it.wall?'牆上植物要掛在後面的牆上或掛勾上。':'要放在地板上。','warn');
@@ -1619,7 +1624,7 @@ board.addEventListener('click',e=>{if(over) return;if(Date.now()-(window._zjpDra
  const it=ALL.find(t=>t.id===tool);if(!it) return say(tool?'這個工具要點在植物上。':'先在下方選一株植物或家具，再點陽台上想放的位置。');
  const z=zoneAt(x,y,!!it.wall);if(!z) return say(it.wall?'牆上植物請點後面的牆面或掛勾。':'請點地板上的位置。','warn');
  if(crowded(x,y,-1)) return say('這裡太擠了，換個空一點的地方。','warn');
- const i=addSlot(x,y,z,!!it.wall);place(i,it);});
+ const i=addSlot(x,y,z,!!it.wall);place(i,it);}
 function newPlant(it){return {it,m:55,n:70,hp:100,gp:0,stage:0,issue:null,wet:0,dead:false,hadIssue:false,bloomed:false,cause:''};}
 function tap(i){if(over) return;const s=SLOTS[i],cur=state[i];
  if(tool==='move'){
