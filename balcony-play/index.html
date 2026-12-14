@@ -1072,6 +1072,17 @@
 #bp-game .bp-board .bp-pour{width:9%!important;height:auto!important;max-width:none!important}
 #bp-game .bp-board .bp-use{width:7%!important;height:auto!important;max-width:none!important}
 #bp-game .bp-result li img{width:54px!important;height:54px!important;flex:none}
+
+/* guide never blocks play: top placement, compact */
+.bp-guide{top:84px;bottom:auto!important;width:min(420px,calc(100vw - 24px));padding:10px 14px;font-size:13px;pointer-events:none;opacity:.97}
+.bp-guide button{pointer-events:auto}
+.bp-guide p{font-size:14px;margin:2px 0 6px}
+@media(max-width:880px){.bp-guide{top:80px}}
+@media(max-width:880px){.bp-glow{position:static}}
+/* fit stage + tray within short phone screens */
+@media(max-width:880px){.bp-scroll .bp-board{width:min(580px,calc((100svh - 360px) * 1.778))!important;min-width:min(580px,calc((100svh - 360px) * 1.778))!important}}
+.bp-guide{position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:10px 0;pointer-events:auto;box-shadow:0 8px 20px rgba(20,30,24,.18)}
+.bp-guide{z-index:1!important}
 </style>
 </head>
 <body>
@@ -1618,11 +1629,11 @@ function tap(i){if(over) return;const s=SLOTS[i],cur=state[i];
  if(TOOLS.some(t=>t.id===tool)){ if(!cur||cur.it.deco) return say('這裡沒有植物。'); return useTool(i,cur); }
  if(!tool||ALL.some(x=>x.id===tool)) return inspect(i,cur);
  return;}
-function place(i,it){const s=SLOTS[i];if(it.big) s.el.classList.add('big');state[i]=it.deco?{it}:newPlant(it);render(i);
+function place(i,it){const s=SLOTS[i];setTimeout(()=>gstep(0),0);if(it.big) s.el.classList.add('big');state[i]=it.deco?{it}:newPlant(it);render(i);
  const f=fitOf(it,s.z);
  const why=it.deco?it.tip:f===3?`位置剛好！${it.tip}`:f===2?`還可以，但不是它最舒服的位置。`:it.light!=='full'?'小心！這裡西曬很強，它會曬傷。':'小心！這裡太暗，它會長不好。';
  say(`${it.deco?'放好':'種下'}<b>${it.name}</b>${it.deco?'':'小苗'}（${ZONE[s.z]} ${stars(f)}）：${why}${it.deco?'':' 按「讓時間走」看它長大。'}`,f===3?'good':f===2?'':'warn');}
-function quickFix(i){const o=state[i];if(!o||!o.issue||o.dead) return;const is=o.issue;
+function quickFix(i){setTimeout(()=>gstep(2),0);const o=state[i];if(!o||!o.issue||o.dead) return;const is=o.issue;
  if(is==='burn'||is==='dark'){hideBar();if(tool!=='move') pick('move');moving=i;SLOTS[i].el.classList.add('moving');return say(`<b>${o.it.name}</b>${ISSUE[is].t}：${ISSUE[is].fix} 現在點陽台上${is==='burn'?'中段或落地窗邊':'欄杆邊'}的位置，把它搬過去。`,'warn');}
  const tl=is==='pest'?(o.hp>=70?'spray':'pesticide'):is==='dry'?'can':is==='rot'?'cut':is==='hungry'?'fert':null;if(!tl) return;
  const prev=tool;tool=tl;useTool(i,o);tool=prev;}
@@ -1692,7 +1703,7 @@ function tick(){hour++;let newDay=false;if(hour>19){hour=7;day++;newDay=true;}
 root.querySelectorAll('.bp-speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.ms;root.querySelectorAll('.bp-speed button').forEach(x=>x.classList.toggle('on',x===b));if(timer){clearInterval(timer);timer=setInterval(tick,speed);}});
 const ap=root.querySelector('.bp-autopause');if(ap) ap.onchange=()=>autoPause=ap.checked;
 function stop(){if(timer){clearInterval(timer);timer=null;}root.querySelector('.bp-play').textContent='▶ 讓時間走';}
-root.querySelector('.bp-play').onclick=function(){if(over) return;if(timer){stop();}else{if(!Object.values(state).some(o=>!o.it.deco)) return say('先種下至少一株植物。','warn');timer=setInterval(tick,speed);this.textContent='⏸ 暫停時間';root.classList.remove('resulting');}};
+root.querySelector('.bp-play').onclick=function(){setTimeout(()=>gstep(1),0);if(over) return;if(timer){stop();}else{if(!Object.values(state).some(o=>!o.it.deco)) return say('先種下至少一株植物。','warn');timer=setInterval(tick,speed);this.textContent='⏸ 暫停時間';root.classList.remove('resulting');}};
 root.querySelector('.bp-reset').onclick=()=>{stop();over=false;state={};stats={bloom:0,saved:0,dead:0};SLOTS.forEach((s,i)=>s&&dropSlot(i));SLOTS.length=0;hour=7;day=1;board.classList.remove('westsun','night');clock.textContent=`第 1 / ${GOAL_DAYS} 天　07:00 🌤 早上`;root.querySelector('.bp-result').hidden=true;root.classList.remove('resulting');say('陽台清空了，重新開始。目標：7 天內讓 3 盆開花。');};
 root.querySelector('.bp-done').onclick=()=>{stop();showResult(false);};
 function showResult(end){const r=root.querySelector('.bp-result');const list=Object.entries(state).filter(([i,o])=>!o.it.deco);
@@ -1759,10 +1770,11 @@ const GKEY='zjpBalconyGuide1';
 const GSTEPS=[{t:'① 選植物，點陽台種下',d:'在下方選一株植物（或家具），再點陽台地板上想放的位置。',el:()=>tray},
  {t:'② 按「讓時間走」',d:'時間會一小時一小時往前走，看植物長大。',el:()=>root.querySelector('.bp-play')},
  {t:'③ 頭上冒圖示就點它救',d:'植物頭上出現 💧🐛🔥 等小圖示，點一下圖示就會直接處理。',el:()=>board}];
-const guide=document.createElement('div');guide.className='bp-guide';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-label','玩法提示');document.body.appendChild(guide);let gi=0;
+const guide=document.createElement('div');guide.className='bp-guide';guide.hidden=true;guide.setAttribute('role','dialog');guide.setAttribute('aria-label','玩法提示');tray.before(guide);let gi=0;
 function glow(on){root.querySelectorAll('.bp-glow').forEach(e=>e.classList.remove('bp-glow'));if(on){const e=GSTEPS[gi].el();if(e) e.classList.add('bp-glow');}}
 function gshow(){const s=GSTEPS[gi],last=gi===GSTEPS.length-1;guide.innerHTML=`<div class="gs">玩法 ${gi+1} / ${GSTEPS.length}</div><p>${s.t}</p><div style="font-size:14px;opacity:.9;margin:-6px 0 12px">${s.d}</div><div class="gb"><span class="dots">${GSTEPS.map((_,j)=>j===gi?'●':'○').join('')}</span>${last?'':'<button type="button" class="sk">略過</button>'}<button type="button" class="nx">${last?'知道了':'下一步'}</button></div>`;guide.hidden=false;glow(true);
  guide.querySelector('.nx').onclick=()=>{if(last) gclose(); else {gi++;gshow();}};const sk=guide.querySelector('.sk');if(sk) sk.onclick=gclose;}
+function gstep(k){if(guide.hidden) return;if(gi===k){if(gi>=GSTEPS.length-1) gclose(); else {gi++;gshow();}}}
 function gclose(){guide.hidden=true;glow(false);try{localStorage.setItem(GKEY,'1');}catch(e){}}
 function gopen(){gi=0;gshow();}
 window.ZJP_GUIDE={open:gopen,close:gclose};
